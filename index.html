@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HTML Entity Forge — Encode &amp; Decode HTML Entities</title>
+<meta name="description" content="Free HTML entity encoder/decoder. Convert between text, named entities, decimal, and hex. Zero tracking, zero dependencies.">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0d1117;--surface:#161b22;--border:#30363d;--text:#e6edf3;--muted:#8b949e;--accent:#58a6ff;--green:#3fb950;--orange:#d29922;--red:#f85149}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding:1rem}
+.container{max-width:960px;margin:0 auto}
+header{text-align:center;padding:1.5rem 0}
+header h1{font-size:1.8rem;font-weight:700;margin-bottom:.3rem}
+header h1 span{color:var(--accent)}
+header p{color:var(--muted);font-size:.95rem}
+.tabs{display:flex;gap:.25rem;margin:1.5rem 0 .75rem;border-bottom:1px solid var(--border);padding-bottom:0}
+.tab{padding:.6rem 1.2rem;cursor:pointer;border:none;background:none;color:var(--muted);font-size:.9rem;border-bottom:2px solid transparent;transition:all .15s}
+.tab:hover{color:var(--text)}
+.tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+.panel{display:none}
+.panel.active{display:block}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem}
+.row.single{grid-template-columns:1fr}
+label{display:block;font-size:.85rem;color:var(--muted);margin-bottom:.3rem;font-weight:500}
+textarea,input[type=text]{width:100%;padding:.75rem;background:var(--surface);border:1px solid var(--border);border-radius:6px;color:var(--text);font-family:'SF Mono',Monaco,Consolas,monospace;font-size:.9rem;resize:vertical}
+textarea:focus,input:focus{outline:none;border-color:var(--accent)}
+textarea{min-height:120px}
+.btn-row{display:flex;gap:.5rem;margin-bottom:1rem;flex-wrap:wrap}
+button{padding:.5rem 1rem;border-radius:6px;border:1px solid var(--border);background:var(--surface);color:var(--text);cursor:pointer;font-size:.85rem;transition:all .15s}
+button:hover{border-color:var(--accent);background:#1c2333}
+button.primary{background:var(--accent);color:#000;border-color:var(--accent);font-weight:600}
+button.primary:hover{background:#79b8ff}
+.output{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:.75rem;font-family:'SF Mono',Monaco,Consolas,monospace;font-size:.9rem;min-height:100px;white-space:pre-wrap;word-break:break-all;max-height:300px;overflow-y:auto}
+.stats{display:flex;gap:1.5rem;margin:.5rem 0 1rem;font-size:.8rem;color:var(--muted)}
+.stats span b{color:var(--text)}
+.checkbox-row{display:flex;gap:1rem;align-items:center;margin-bottom:1rem;font-size:.85rem}
+.checkbox-row label{display:flex;align-items:center;gap:.4rem;cursor:pointer;color:var(--muted)}
+.checkbox-row input[type=checkbox]{accent-color:var(--accent)}
+.ref-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:.5rem;margin-top:.5rem}
+.ref-card{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:.6rem .8rem;display:flex;justify-content:space-between;align-items:center;cursor:pointer;transition:border-color .15s}
+.ref-card:hover{border-color:var(--accent)}
+.ref-card .char{font-size:1.4rem;font-weight:700;color:var(--accent);min-width:2rem;text-align:center}
+.ref-card .info{flex:1;margin-left:.6rem}
+.ref-card .name{font-size:.75rem;color:var(--muted)}
+.ref-card .codes{font-size:.8rem;font-family:'SF Mono',Monaco,Consolas,monospace;color:var(--text)}
+.toast{position:fixed;bottom:2rem;right:2rem;background:var(--green);color:#000;padding:.5rem 1rem;border-radius:6px;font-size:.85rem;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.show{opacity:1}
+.search{width:100%;padding:.6rem .75rem;background:var(--surface);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:.9rem;margin-bottom:.75rem}
+.search:focus{outline:none;border-color:var(--accent)}
+footer{text-align:center;padding:2rem 0 1rem;color:var(--muted);font-size:.8rem}
+footer a{color:var(--accent);text-decoration:none}
+@media(max-width:640px){.row{grid-template-columns:1fr}.ref-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="container">
+<header>
+<h1>HTML <span>Entity</span> Forge</h1>
+<p>Encode, decode, and look up HTML entities — all in your browser, zero tracking</p>
+</header>
+
+<div class="tabs">
+<button class="tab active" data-panel="encode">Encode</button>
+<button class="tab" data-panel="decode">Decode</button>
+<button class="tab" data-panel="convert">Convert</button>
+<button class="tab" data-panel="reference">Reference</button>
+</div>
+
+<!-- Encode Panel -->
+<div class="panel active" id="encode">
+<div class="row single">
+<label for="enc-input">Input Text</label>
+<textarea id="enc-input" placeholder="Type or paste text to encode...">&lt;div class="hello"&gt;Hello &amp; "world" &copy; 2024&lt;/div&gt;</textarea>
+</div>
+<div class="checkbox-row">
+<label><input type="checkbox" id="enc-named" checked> Named entities</label>
+<label><input type="checkbox" id="enc-decimal"> Numeric (decimal)</label>
+<label><input type="checkbox" id="enc-hex"> Numeric (hex)</label>
+<label><input type="checkbox" id="enc-all" checked> Encode all characters</label>
+</div>
+<div class="btn-row">
+<button class="primary" onclick="encodeText()">Encode</button>
+<button onclick="copyOutput('enc-output')">Copy Result</button>
+<button onclick="clearField('enc-input','enc-output')">Clear</button>
+</div>
+<label>Encoded Output</label>
+<div class="output" id="enc-output"></div>
+<div class="stats" id="enc-stats"></div>
+</div>
+
+<!-- Decode Panel -->
+<div class="panel" id="decode">
+<div class="row single">
+<label for="dec-input">Encoded HTML Entities</label>
+<textarea id="dec-input" placeholder="Paste HTML entities to decode...">&amp;lt;div class=&amp;quot;hello&amp;quot;&amp;gt;Hello &amp;amp; &amp;quot;world&amp;quot; &amp;copy; 2024&amp;lt;/div&amp;gt;</textarea>
+</div>
+<div class="btn-row">
+<button class="primary" onclick="decodeText()">Decode</button>
+<button onclick="copyOutput('dec-output')">Copy Result</button>
+<button onclick="clearField('dec-input','dec-output')">Clear</button>
+</div>
+<label>Decoded Text</label>
+<div class="output" id="dec-output"></div>
+<div class="stats" id="dec-stats"></div>
+</div>
+
+<!-- Convert Panel -->
+<div class="panel" id="convert">
+<div class="row single">
+<label for="conv-input">Enter a single character or entity</label>
+<input type="text" id="conv-input" placeholder="e.g. © or &amp;copy; or &#169; or &#xA9;" maxlength="20">
+</div>
+<div class="btn-row">
+<button class="primary" onclick="convertChar()">Convert</button>
+</div>
+<div id="conv-result" style="display:none">
+<label>All Representations</label>
+<div class="output" id="conv-output" style="min-height:auto"></div>
+</div>
+</div>
+
+<!-- Reference Panel -->
+<div class="panel" id="reference">
+<input type="text" class="search" id="ref-search" placeholder="Search entities by name, character, or code...">
+<div class="ref-grid" id="ref-grid"></div>
+</div>
+
+<footer>
+Built with zero dependencies &bull; No tracking &bull; No server &bull;
+<a href="https://github.com/t4net-crawbot/html-entity-forge">Source on GitHub</a>
+</footer>
+</div>
+<div class="toast" id="toast">Copied!</div>
+
+<script>
+const NAMED={
+"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&apos;",
+" ":"&nbsp;","©":"&copy;","®":"&reg;","™":"&trade;",
+"←":"&larr;","↑":"&uarr;","→":"&rarr;","↓":"&darr;",
+"♠":"&spades;","♣":"&clubs;","♥":"&hearts;","♦":"&diams;",
+"≤":"&le;","≥":"&ge;","≠":"&ne;","±":"&plusmn;","×":"&times;","÷":"&divide;",
+"°":"&deg;","µ":"&micro;","¶":"&para;","§":"&sect;","‰":"&permil;",
+"€":"&euro;","£":"&pound;","¥":"&yen;","¢":"&cent;",
+"–":"&ndash;","—":"&mdash;","'":"&lsquo;","'":"&rsquo;",
+'"':"&ldquo;",'"':"&rdquo;","„":"&bdquo;","«":"&laquo;","»":"&raquo;",
+"…":"&hellip;","•":"&bull;","·":"&middot;","†":"&dagger;","‡":"&Dagger;",
+"α":"&alpha;","β":"&beta;","γ":"&gamma;","δ":"&delta;","ε":"&epsilon;",
+"ζ":"&zeta;","η":"&eta;","θ":"&theta;","ι":"&iota;","κ":"&kappa;",
+"λ":"&lambda;","μ":"&mu;","ν":"&nu;","ξ":"&xi;","π":"&pi;",
+"ρ":"&rho;","σ":"&sigma;","τ":"&tau;","φ":"&phi;","χ":"&chi;",
+"ψ":"&psi;","ω":"&omega;","Ω":"&Omega;",
+"∑":"&sum;","∏":"&prod;","√":"&radic;","∞":"&infin;","∫":"&int;",
+"≈":"&asymp;","∂":"&part;","∇":"&nabla;",
+"¡":"&iexcl;","¿":"&iquest;","¦":"&brvbar;",
+"À":"&Agrave;","Á":"&Aacute;","Â":"&Acirc;","Ã":"&Atilde;","Ä":"&Auml;","Å":"&Aring;",
+"Æ":"&AElig;","Ç":"&Ccedil;","È":"&Egrave;","É":"&Eacute;","Ê":"&Ecirc;","Ë":"&Euml;",
+"Ì":"&Igrave;","Í":"&Iacute;","Î":"&Icirc;","Ï":"&Iuml;","Ð":"&ETH;","Ñ":"&Ntilde;",
+"Ò":"&Ograve;","Ó":"&Oacute;","Ô":"&Ocirc;","Õ":"&Otilde;","Ö":"&Ouml;","Ø":"&Oslash;",
+"Ù":"&Ugrave;","Ú":"&Uacute;","Û":"&Ucirc;","Ü":"&Uuml;","Ý":"&Yacute;","Þ":"&THORN;",
+"ß":"&szlig;","à":"&agrave;","á":"&aacute;","â":"&acirc;","ã":"&atilde;","ä":"&auml;",
+"å":"&aring;","æ":"&aelig;","ç":"&ccedil;","è":"&egrave;","é":"&eacute;","ê":"&ecirc;",
+"ë":"&euml;","ì":"&igrave;","í":"&iacute;","î":"&icirc;","ï":"&iuml;","ð":"&eth;",
+"ñ":"&ntilde;","ò":"&ograve;","ó":"&oacute;","ô":"&ocirc;","õ":"&otilde;","ö":"&ouml;",
+"ø":"&oslash;","ù":"&ugrave;","ú":"&uacute;","û":"&ucirc;","ü":"&uuml;","ý":"&yacute;",
+"þ":"&thorn;","ÿ":"&yuml;"
+};
+
+const REF_DATA=[
+{c:"&",n:"amp",d:38,h:"26",cat:"syntax"},
+{c:"<",n:"lt",d:60,h:"3C",cat:"syntax"},
+{c:">",n:"gt",d:62,h:"3E",cat:"syntax"},
+{c:'"',n:"quot",d:34,h:"22",cat:"syntax"},
+{c:"'",n:"apos",d:39,h:"27",cat:"syntax"},
+{c:" ",n:"nbsp",d:160,h:"A0",cat:"space"},
+{c:"©",n:"copy",d:169,h:"A9",cat:"symbols"},
+{c:"®",n:"reg",d:174,h:"AE",cat:"symbols"},
+{c:"™",n:"trade",d:8482,h:"2122",cat:"symbols"},
+{c:"€",n:"euro",d:8364,h:"20AC",cat:"currency"},
+{c:"£",n:"pound",d:163,h:"A3",cat:"currency"},
+{c:"¥",n:"yen",d:165,h:"A5",cat:"currency"},
+{c:"¢",n:"cent",d:162,h:"A2",cat:"currency"},
+{c:"←",n:"larr",d:8592,h:"2190",cat:"arrows"},
+{c:"↑",n:"uarr",d:8593,h:"2191",cat:"arrows"},
+{c:"→",n:"rarr",d:8594,h:"2192",cat:"arrows"},
+{c:"↓",n:"darr",d:8595,h:"2193",cat:"arrows"},
+{c:"♠",n:"spades",d:9824,h:"2660",cat:"cards"},
+{c:"♣",n:"clubs",d:9827,h:"2663",cat:"cards"},
+{c:"♥",n:"hearts",d:9828,h:"2665",cat:"cards"},
+{c:"♦",n:"diams",d:9830,h:"2666",cat:"cards"},
+{c:"≤",n:"le",d:8804,h:"2264",cat:"math"},
+{c:"≥",n:"ge",d:8805,h:"2265",cat:"math"},
+{c:"≠",n:"ne",d:8800,h:"2260",cat:"math"},
+{c:"±",n:"plusmn",d:177,h:"B1",cat:"math"},
+{c:"×",n:"times",d:215,h:"D7",cat:"math"},
+{c:"÷",n:"divide",d:247,h:"F7",cat:"math"},
+{c:"°",n:"deg",d:176,h:"B0",cat:"math"},
+{c:"∑",n:"sum",d:8721,h:"2211",cat:"math"},
+{c:"∏",n:"prod",d:8719,h:"220F",cat:"math"},
+{c:"√",n:"radic",d:8730,h:"221A",cat:"math"},
+{c:"∞",n:"infin",d:8734,h:"221E",cat:"math"},
+{c:"∫",n:"int",d:8747,h:"222B",cat:"math"},
+{c:"≈",n:"asymp",d:8776,h:"2248",cat:"math"},
+{c:"∂",n:"part",d:8706,h:"2202",cat:"math"},
+{c:"α",n:"alpha",d:945,h:"3B1",cat:"greek"},
+{c:"β",n:"beta",d:946,h:"3B2",cat:"greek"},
+{c:"γ",n:"gamma",d:947,h:"3B3",cat:"greek"},
+{c:"δ",n:"delta",d:948,h:"3B4",cat:"greek"},
+{c:"π",n:"pi",d:960,h:"3C0",cat:"greek"},
+{c:"Ω",n:"Omega",d:937,h:"3A9",cat:"greek"},
+{c:"–",n:"ndash",d:8211,h:"2013",cat:"typography"},
+{c:"—",n:"mdash",d:8212,h:"2014",cat:"typography"},
+{c:"…",n:"hellip",d:8230,h:"2026",cat:"typography"},
+{c:"•",n:"bull",d:8226,h:"2022",cat:"typography"},
+{c:"«",n:"laquo",d:171,h:"AB",cat:"typography"},
+{c:"»",n:"raquo",d:187,h:"BB",cat:"typography"},
+{c:"µ",n:"micro",d:181,h:"B5",cat:"symbols"},
+{c:"¶",n:"para",d:182,h:"B6",cat:"symbols"},
+{c:"§",n:"sect",d:167,h:"A7",cat:"symbols"},
+{c:"‰",n:"permil",d:8240,h:"2030",cat:"symbols"},
+];
+
+const DANGER_RE = /[&<>"']/;
+const ALL_ENC_RE = /[\s\S]/;
+
+function encodeText(){
+  const input=document.getElementById('enc-input').value;
+  if(!input){document.getElementById('enc-output').textContent='';return}
+  const useNamed=document.getElementById('enc-named').checked;
+  const useDecimal=document.getElementById('enc-decimal').checked;
+  const useHex=document.getElementById('enc-hex').checked;
+  const encodeAll=document.getElementById('enc-all').checked;
+  
+  let mode='named';
+  if(useDecimal) mode='decimal';
+  if(useHex) mode='hex';
+  
+  const re=encodeAll?ALL_ENC_RE:DANGER_RE;
+  const result=[];
+  let count=0;
+  
+  for(const ch of input){
+    if(encodeAll||re.test(ch)){
+      count++;
+      if(mode==='named'&&NAMED[ch]){
+        result.push(NAMED[ch]);
+      } else if(mode==='hex'){
+        result.push('&#x'+ch.codePointAt(0).toString(16).toUpperCase()+';');
+      } else {
+        result.push('&#'+ch.codePointAt(0)+';');
+      }
+    } else {
+      result.push(ch);
+    }
+  }
+  
+  const out=result.join('');
+  document.getElementById('enc-output').textContent=out;
+  document.getElementById('enc-stats').innerHTML=
+    `<span><b>${input.length}</b> chars in</span>`+
+    `<span><b>${out.length}</b> chars out</span>`+
+    `<span><b>${count}</b> entities</span>`;
+}
+
+function decodeText(){
+  const input=document.getElementById('dec-input').value;
+  if(!input){document.getElementById('dec-output').textContent='';return}
+  
+  let decoded=input;
+  // Named entities
+  decoded=decoded.replace(/&([a-zA-Z]+);/g,(m,name)=>{
+    const el=document.createElement('textarea');
+    el.innerHTML=m;
+    return el.value;
+  });
+  // Hex entities
+  decoded=decoded.replace(/&#x([0-9a-fA-F]+);/g,(m,hex)=>{
+    return String.fromCodePoint(parseInt(hex,16));
+  });
+  // Decimal entities
+  decoded=decoded.replace(/&#(\d+);/g,(m,dec)=>{
+    return String.fromCodePoint(parseInt(dec,10));
+  });
+  
+  document.getElementById('dec-output').textContent=decoded;
+  const entityCount=(input.match(/&(?:#[xX]?[0-9a-fA-F]+|[a-zA-Z]+);/g)||[]).length;
+  document.getElementById('dec-stats').innerHTML=
+    `<span><b>${input.length}</b> chars in</span>`+
+    `<span><b>${decoded.length}</b> chars out</span>`+
+    `<span><b>${entityCount}</b> entities decoded</span>`;
+}
+
+function convertChar(){
+  const input=document.getElementById('conv-input').value;
+  if(!input) return;
+  document.getElementById('conv-result').style.display='block';
+  
+  let char,code,name='—';
+  
+  // Try parsing as entity
+  const namedMatch=input.match(/^&([a-zA-Z]+);$/);
+  const decMatch=input.match(/^&#(\d+);$/);
+  const hexMatch=input.match(/^&#x([0-9a-fA-F]+);$/i);
+  
+  if(namedMatch){
+    const el=document.createElement('textarea');
+    el.innerHTML=input;
+    char=el.value;
+    code=char.codePointAt(0);
+  } else if(decMatch){
+    code=parseInt(decMatch[1],10);
+    char=String.fromCodePoint(code);
+  } else if(hexMatch){
+    code=parseInt(hexMatch[1],16);
+    char=String.fromCodePoint(code);
+  } else {
+    char=[...input][0]; // first grapheme
+    code=char.codePointAt(0);
+  }
+  
+  // Find named entity
+  for(const[c,n] of Object.entries(NAMED)){
+    if(c===char){name=n;break}
+  }
+  
+  const lines=[
+    `Character:  ${char}`,
+    `Unicode:    U+${code.toString(16).toUpperCase().padStart(4,'0')}`,
+    `Decimal:    ${code}`,
+    `Named:      ${name!=='—'?'&'+name+';':'(none)'}`,
+    `Numeric:    &#${code};`,
+    `Hex:        &#x${code.toString(16).toUpperCase()};`,
+    `CSS:        \\${code.toString(16).toLowerCase()}`,
+    `JS:         \\u{${code.toString(16).toUpperCase()}}`,
+  ];
+  
+  document.getElementById('conv-output').textContent=lines.join('\n');
+}
+
+function buildReference(filter=''){
+  const grid=document.getElementById('ref-grid');
+  grid.innerHTML='';
+  const f=filter.toLowerCase();
+  REF_DATA.filter(r=>{
+    if(!f) return true;
+    return r.c.includes(f)||r.n.toLowerCase().includes(f)||
+           r.d.toString().includes(f)||r.h.toLowerCase().includes(f)||
+           r.cat.toLowerCase().includes(f);
+  }).forEach(r=>{
+    const card=document.createElement('div');
+    card.className='ref-card';
+    card.innerHTML=`<span class="char">${r.c}</span><div class="info"><div class="codes">&amp;${r.n}; &amp;#${r.d};</div><div class="name">${r.n} · ${r.cat}</div></div>`;
+    card.onclick=()=>{
+      navigator.clipboard.writeText('&'+r.n+';');
+      showToast('Copied &'+r.n+';');
+    };
+    grid.appendChild(card);
+  });
+}
+
+function copyOutput(id){
+  const el=document.getElementById(id);
+  navigator.clipboard.writeText(el.textContent).then(()=>showToast('Copied!'));
+}
+
+function clearField(inputId,outputId){
+  document.getElementById(inputId).value='';
+  document.getElementById(outputId).textContent='';
+}
+
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),1500);
+}
+
+// Tabs
+document.querySelectorAll('.tab').forEach(tab=>{
+  tab.onclick=()=>{
+    document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById(tab.dataset.panel).classList.add('active');
+  };
+});
+
+// Reference search
+document.getElementById('ref-search').oninput=e=>buildReference(e.target.value);
+
+// Init
+buildReference();
+encodeText();
+
+// URL sharing
+const params=new URLSearchParams(location.search);
+if(params.has('q')){
+  document.getElementById('enc-input').value=params.get('q');
+  encodeText();
+}
+</script>
+</body>
+</html>
